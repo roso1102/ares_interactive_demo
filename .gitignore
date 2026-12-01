@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.source/
+.vite/
+*.log
+.vercel/
+.env
+.env.*
+!.env.example
+docs/alignment-data.json
+docs/build-report.json

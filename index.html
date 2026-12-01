@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#142a39" />
+    <meta name="description" content="Local ARES scouts while NDRF is en route. Mark five guesses and see the arrival briefing on a modelled Wayanad scenario." />
+    <title>ARES vs You — Ready locally. Acting early.</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ee642b'/%3E%3Cpath d='M13 47 27 16h10l14 31H39l-2-6H26l-2 6zm16-14h5l-2-9z' fill='%23fff0d8'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="hud">
+        <a class="brand plaque" href="#" aria-label="ARES vs You home"><strong>ARES <span>vs</span> YOU</strong><small>WAYANAD · 30 JULY 2024</small></a>
+        <div class="mission"><span class="eyebrow">THE FIRST RESPONSE CHALLENGE</span><span id="mission-text">Ready locally. Acting early.</span></div>
+        <div class="hud-right"><button class="icon-button" id="about-button" aria-label="About and credits">i</button><div id="clock" class="clock plaque" hidden><span class="clock-icon" aria-hidden="true">◷</span><strong>00:45</strong></div></div>
+      </header>
+
+      <main id="intro" class="intro">
+        <div class="compare" aria-label="Satellite imagery comparison">
+          <img src="./data/s2_post.jpg" class="compare-image post" alt="Sentinel-2 image of Wayanad after the landslide, 16 December 2024" />
+          <div class="compare-before"><img src="./data/s2_pre.jpg" class="compare-image" alt="Sentinel-2 image before the landslide, 5 February 2024" /></div>
+          <div class="compare-line"><span>‹ ›</span></div>
+          <div class="image-date before-date">BEFORE <span>5 FEB 2024</span></div><div class="image-date after-date">AFTER <span>16 DEC 2024</span></div>
+          <label class="compare-control">Explore the satellite images<input id="comparison" type="range" min="0" max="100" value="48" aria-label="Before and after satellite image slider" /></label>
+        </div>
+        <section class="welcome">
+          <span class="eyebrow tag">BEFORE THE TEAMS ARRIVE</span>
+          <h1>Help is coming.<br /><em>ARES is here.</em></h1>
+          <p class="welcome-copy">Local responders activate ARES while NDRF is en route. Where would you look for people?</p>
+          <div class="hero-blimp" role="img" aria-label="Original cream-and-orange ARES rescue blimp"></div>
+          <div class="challenge-facts"><div><strong>5</strong><span>GUESSES</span></div><div><strong>45<span>s</span></strong><span>TO PLAN</span></div><div><strong>You</strong><span>vs ARES</span></div></div>
+          <button class="button primary play-button" id="play-button" disabled>Loading the valley…</button>
+          <p class="event-note">30 July 2024, 02:17 IST · debris flow<br />Mundakkai and Chooralmala, Wayanad</p>
+        </section>
+        <div class="intro-map-note"><span class="satellite-icon">◉</span> REAL SENTINEL-2 IMAGERY <span>6 × 6 km study area</span></div>
+      </main>
+
+      <section id="game" class="game" hidden>
+        <div id="incident-strip" class="incident-strip" aria-label="Illustrative incident timeline">
+          <div class="incident-time"><span>SIMULATED INCIDENT CLOCK</span><strong id="incident-clock">T+00:00</strong></div>
+          <div class="incident-stage"><strong id="local-status">ARES stationed locally</strong><span id="local-detail">Panchayat · Police · Hospital</span></div>
+          <div class="arrival-status"><strong id="arrival-status">NDRF en route</strong><span id="arrival-countdown">Arrival at T+60 min · assumed</span></div>
+        </div>
+        <div id="event-context" class="event-context" hidden><strong>HISTORICAL REPLAY · 30 JUL 2024</strong><span><i class="hazard-key"></i> Landslide scar <span id="legend-people" hidden> · People at risk</span></span><small>People hidden · illustrative local hubs</small></div>
+        <div id="mobile-tabs" class="mobile-tabs" hidden><button class="active" data-tab="you">Your guesses</button><button data-tab="ares">ARES scouting</button></div>
+        <div class="boards" id="boards">
+          <section class="map-panel player-panel" id="you-panel" aria-label="Your guess map">
+            <div class="panel-heading" hidden><span>YOUR GUESSES</span><strong id="you-percent">Hidden</strong></div>
+            <canvas id="you-map" tabindex="0" role="application" aria-label="Placement map. Arrow keys move the crosshair, Enter places a guess circle, Delete removes the nearest guess. Drag empty terrain to pan. Use the zoom buttons to inspect the valley." aria-describedby="map-help"></canvas>
+            <div class="map-controls"><button class="icon-button" data-map="you" data-zoom="in" aria-label="Zoom in on your map">+</button><button class="icon-button" data-map="you" data-zoom="out" aria-label="Zoom out on your map">−</button><button class="icon-button home-button" data-map="you" data-zoom="home" aria-label="Fit your map">⌖</button></div>
+            <div class="compass"><strong>N</strong><span>↑</span></div>
+            <div class="map-caption"><span class="scale-bar"></span><span class="scale-label">1 km</span><span>Sentinel-2 · 16 Dec 2024</span></div>
+            <div class="placement-hint" id="map-help"><span aria-hidden="true">✦</span> Guess anywhere · Drag circles to move <small>× in the tray removes a guess · Drag terrain to pan</small></div>
+          </section>
+          <section class="map-panel ares-panel" id="ares-panel" aria-label="ARES placement map" hidden>
+            <div class="panel-heading"><span>ARES LIVE INTELLIGENCE</span><strong id="ares-percent">Hidden</strong></div>
+            <canvas id="ares-map" tabindex="0" role="application" aria-label="ARES map. Select a balloon using the numbered buttons below to inspect coverage."></canvas>
+            <div class="map-controls"><button class="icon-button" data-map="ares" data-zoom="in" aria-label="Zoom in on ARES map">+</button><button class="icon-button" data-map="ares" data-zoom="out" aria-label="Zoom out on ARES map">−</button><button class="icon-button home-button" data-map="ares" data-zoom="home" aria-label="Fit ARES map">⌖</button></div>
+            <div class="compass"><strong>N</strong><span>↑</span></div>
+            <div class="map-caption"><span class="scale-bar"></span><span class="scale-label">1 km</span><span>Sentinel-2 · 16 Dec 2024</span></div>
+            <div id="gain" class="gain" hidden></div>
+          </section>
+        </div>
+        <section id="mission-tour" class="mission-tour" hidden aria-label="Discover the affected valley">
+          <div><span id="tour-step" class="eyebrow">1 OF 2 · THE DISASTER</span><h2 id="tour-title">A landslide cut through this valley.</h2><p id="tour-copy">Follow the orange scar through the valley.</p></div>
+          <button id="tour-next" class="button primary">Plan your search</button>
+          <div id="hub-key" class="hub-key" hidden><span><b>H1</b> Panchayat</span><span><b>H2</b> Police</span><span><b>H3</b> Hospital</span><small>Illustrative cache locations</small></div>
+          <label id="arrival-setting" class="arrival-setting" hidden>Assumed NDRF arrival <select id="arrival-window"><option value="30">T+30 minutes</option><option value="60" selected>T+60 minutes</option><option value="120">T+120 minutes</option></select><small>Exhibition assumption, not the historical response time.</small></label>
+          <small>45 seconds to guess. ARES uses scenario population inputs. No real survivor locations.</small>
+        </section>
+        <footer id="equipment" class="equipment">
+          <div class="fleet-label"><strong id="fleet-count">0 / 5</strong><span>GUESSES PLACED</span></div>
+          <div id="slots" class="slots" aria-label="Your five guess circles"></div>
+          <button id="deploy-button" class="button primary deploy-button">LOCK GUESSES</button>
+        </footer>
+        <section id="results" class="results" hidden aria-label="Modelled detections and planning time comparison">
+          <div class="result-copy"><span class="eyebrow">INTELLIGENCE BEFORE ARRIVAL · 420 MODELLED PEOPLE</span><h2 id="result-title">Local responders are activating ARES…</h2><p id="timing">Planning time is measured on this device.</p></div>
+          <div class="score-comparison"><div class="score-row"><span>Guesses</span><div class="score-track"><i id="you-bar"></i></div><strong id="you-score">—</strong><small id="you-people">Waiting for the reveal</small></div><div class="score-row"><span>ARES</span><div class="score-track"><i id="ares-bar"></i></div><strong id="ares-score">—</strong><small id="ares-people">Waiting for the reveal</small></div></div>
+          <div id="response-briefing" class="response-briefing" hidden>
+            <div><span>FIRST ARES DETECTION</span><strong id="brief-first">Pending</strong></div>
+            <div><span>CANDIDATE ACCESS POINTS</span><strong id="brief-access">0</strong></div>
+            <div><span>SCOUTING HEAD START</span><strong id="brief-lead">Pending</strong></div>
+          </div>
+          <div id="reveal-legend" class="reveal-legend" hidden><span>○ Full scenario at arrival</span><span>Blue = in your guesses</span><span>✓ Green = ARES detected</span><span>Gold = candidate approach · red × = road/scar intersection</span></div>
+          <section id="search-timeline" class="search-timeline" hidden aria-label="Simulated search progress">
+            <div class="timeline-header"><strong>WHILE NDRF IS EN ROUTE</strong><output id="timeline-clock">T+00:00 / 60 min</output><span>minutes:seconds since alert</span></div>
+            <div class="timeline-controls"><button id="timeline-play" class="timeline-button">Play search</button><input id="timeline-slider" type="range" min="0" max="60" step="0.1" value="0" aria-label="Simulated minutes since disaster alert" /><button id="timeline-finish" class="timeline-button">Arrival briefing</button></div>
+            <details class="simulation-assumptions"><summary>Scenario and timing assumptions</summary><p>ARES caches at three illustrative local facilities; five parallel local crews. Activation at T+2 min, straight-line transport at 20 km/h from the nearest cache, 10-minute setup, ascent to 200 m at 2 m/s, then a 10-minute camera sweep. Map review starts after activation and takes 3 minutes, with one additional candidate approach reviewed each minute. Candidate paths follow archived OSM roads outside a roughly 54 m scar buffer; they require ground verification. NDRF arrival is an adjustable 30, 60 or 120-minute exhibition assumption. The 20-second replay represents that chosen window. These are not measured deployment rates or historical NDRF timings. Your guessing time and ARES computation time are measured separately.</p></details>
+          </section>
+          <div id="intelligence" class="intelligence" hidden>
+            <section><h3 id="feed-title">Local response log</h3><ol id="intel-feed" class="intel-feed"></ol></section>
+            <section><h3>Priority search areas</h3><div id="priority-list" class="priority-list">Waiting for detections</div></section>
+            <section><h3>Candidate entry / exit</h3><div id="access-list" class="access-list">Map review pending</div><small>Possible approaches, not verified safe routes.</small></section>
+          </div>
+          <div class="truth-controls" id="truth-controls" hidden><button id="truth-toggle" class="timeline-button" aria-pressed="true">Hide undiscovered people</button><span>Full fixed scenario revealed for comparison</span></div>
+          <div id="inspect-buttons" class="inspect-buttons"></div>
+          <div id="xray-note" class="xray-note"><strong>Explore the coverage x-ray.</strong> Tap a balloon to reveal where terrain, camera detection or radio limits reduce its nominal footprint.</div>
+          <div class="result-actions"><p>Fixed modelled scenario; ARES uses population and terrain inputs. These are not verified survivor locations.</p><button id="again-button" class="button secondary" hidden>Play again</button></div>
+        </section>
+        <footer id="comparison-toolbar" class="comparison-toolbar" hidden><button id="comparison-reopen" class="button primary">Show comparison</button><button class="button secondary" id="map-again-button">Play again</button></footer>
+      </section>
+
+      <dialog id="final-comparison" class="final-comparison" aria-labelledby="comparison-title" aria-describedby="comparison-rules">
+        <span class="eyebrow">SCRIPTED EXHIBITION COMPARISON</span>
+        <h2 id="comparison-title">You / NDRF <span>vs</span> ARES</h2>
+        <div class="final-matchup">
+          <section class="final-side manual-side" aria-label="You and NDRF result">
+            <h3>YOU / NDRF</h3>
+            <div class="final-person-count"><strong id="manual-final-people">0</strong><span>people identified</span></div>
+            <div class="final-time"><span id="manual-real-time">You took 0 seconds</span><strong id="manual-final-time">≈ 0.0 hours</strong><b>after NDRF arrives</b></div>
+          </section>
+          <section class="final-side ares-side" aria-label="ARES result">
+            <h3>ARES</h3>
+            <div class="final-person-count"><strong id="ares-final-people">0</strong><span>people detected</span></div>
+            <div class="final-time"><span>Already done</span><strong id="ares-final-time">Before arrival</strong><b>before the team starts searching</b></div>
+          </section>
+        </div>
+        <p id="comparison-rules" class="comparison-rules">Illustrative result with a fixed ARES advantage. Your 1 second represents 10 minutes of manual search.</p>
+        <div class="comparison-actions"><button id="comparison-again" class="button primary" autofocus>Play again</button><button id="comparison-map" class="button secondary">View map</button></div>
+      </dialog>
+      <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+      <div id="announcer" class="sr-only" aria-live="polite"></div>
+      <dialog id="about" class="about modal"><button class="icon-button close" id="close-about" aria-label="Close about and credits">×</button><span class="eyebrow">ABOUT THE EXHIBIT</span><h2>Aerial planning.<br />Grounded in assumptions.</h2><p>ARES vs You demonstrates the aerial coverage-planning layer. The team’s physical exhibit is a ground node: an ESP32 camera with mmWave radar. The illustrated blimps are not that exhibited hardware.</p><h3>How the comparison works</h3><p>A fixed, seeded scenario of 420 synthetic people is generated from the planner’s building, hazard and population model before either plan is placed. The source model also disperses some people across the study area. These are not verified Wayanad survivor coordinates. No people are moved or added to favour a plan after deployment.</p><p>You mark five circles where you think people might be, without seeing their locations. Each guess has a fixed radius of about 275 m. The underlying map counts unique people inside those circles; this is a geometric match, not a camera detection or rescue. The final pop-up uses the scripted exhibition rules below.</p><p>ARES deploys five balloon zones using the scenario population locations and terrain model. Its result counts unique people passing the unchanged source engine’s camera, terrain and radio checks at 200 m altitude. ARES has known scenario inputs; this exhibit does not prove discovery of unknown survivors. The ARES detection count is computed from the same fixed people. The final visitor score follows the scripted exhibition rule, so that comparison is not an empirical accuracy benchmark.</p><h3>Final exhibition comparison</h3><p>The final pop-up shows only You / NDRF and ARES. To guarantee a clear ARES advantage in this scripted demonstration, the visitor result is the lesser of their geometric guess matches and one-quarter of ARES’s detection count, rounded down. This is an illustrative manual-search score; it is not the raw number of people inside the guess circles. No people are moved and ARES’s modelled detections are not increased.</p><p>Each real second spent guessing represents 10 simulated minutes of manual search after the assumed NDRF arrival (18 seconds represents 3 hours). This is a game scale, not measured NDRF productivity. ARES’s time is the interval from its last detection in the displayed total to the assumed arrival, so every displayed ARES detection has occurred by that time.</p><h3>Measured time and simulated time</h3><p>Your elapsed guessing time and ARES planning computation time are measured on this device. Candidate physical coverage is precomputed. Computation time is not real search time. Your guesses have no deployment timeline.</p><p>ARES is pre-positioned at illustrative panchayat, police and hospital hubs. Local responders activate it at T+2 simulated minutes while NDRF is en route. Five parallel crews transport equipment from its nearest hub at an assumed straight-line 20 km/h, set up for 10 minutes, ascend to 200 m at 2 m/s and scan for 10 minutes. Facility locations are illustrative; the map does not assert actual ARES installations.</p><p>NDRF arrival is an adjustable 30, 60 or 120-minute exhibition assumption, not a historical or predicted response time. A 20-second replay represents the chosen incident window. The briefing counts only modelled detections achieved before arrival; scouting head start means the interval between the first detection and arrival, not measured rescue time saved.</p><p>Entry/exit candidates are connected paths on archived OSM roads, with portions intersecting the observed scar and a two-cell buffer excluded. Map review starts after activation, takes three minutes, then adds one approach per minute. This is map-based analysis, not an aerial confirmation that a road is passable. Gold paths and red road/scar intersections require ground verification. Priority areas rank unique detected people by the balloon that detects them first; they do not indicate medical triage.</p><p>During scouting only ARES detections appear; your guesses remain unscored. At arrival the same full fixed population is revealed on both maps. Blue marks show people inside your guesses; green marks show ARES detections. The full-truth toggle can hide undiscovered people. Only ARES shows balloons, dispatch motion and physical coverage x-rays.</p><h3>Controls</h3><p>Tap anywhere to place a guess circle. Drag its centre badge or dashed edge to move it. Overlapping circles are allowed. Use × in the tray to remove a guess; drag empty terrain to pan. Use + / − to zoom and ⌖ to fit. Keyboard: arrows move the crosshair, Enter or Space places a guess, Delete removes the nearest guess. After the reveal, select numbered circles to inspect their matches or ARES balloons to inspect physical coverage.</p><h3>Data and credits</h3><ul><li>Copernicus Sentinel-2 imagery — contains modified Copernicus Sentinel data 2024. Captured 5 February and 16 December 2024.</li><li>Copernicus DEM GLO-30</li><li>ESA WorldCover — CC BY 4.0</li><li>WorldPop — CC BY 4.0</li><li>Meta/CIESIN HRSL — CC BY 4.0</li><li>OpenStreetMap contributors — ODbL</li><li>ARES planner engine — SamarthGairola125 / ARES team, used with team permission. Commit <code>4a60647</code>.</li><li>Original ARES character artwork generated with OpenAI image generation; interface and animation created for this exhibit.</li></ul><p>Estimates from public population and building data; coverage is modelled, not observed.</p></dialog>
+      <div id="load-error" class="load-error" hidden><h2>The valley could not load.</h2><p id="error-message"></p><button class="button secondary" id="reload-button">Try again</button></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

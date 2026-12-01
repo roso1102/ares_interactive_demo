@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>ARES browser acceptance checks</title><style>body{font:16px/1.6 system-ui;background:#142a39;color:#fff0d4;padding:32px}pre{white-space:pre-wrap}h1{font-size:28px}</style><h1>ARES browser acceptance checks</h1><pre id="report">Running…</pre><script type="module">
+import { hydrate,score,plan,snap,mapPoint } from '../src/domain.js';
+import {competitivePlan} from '../src/competitive-plan.js';
+import {attachTerrain,addFreePlacement} from '../src/free-placement.js';
+import {detectionScore,planDetections} from '../src/detection.js';
+import {detectionSchedule,detectionsAt} from '../src/search-simulation.js';
+import {responseOperation,responseAt,responseEvents} from '../src/response.js';
+window.ARES={};await import('../engine/core.js');await import('../engine/model.js');
+try {
+  const raw=await(await fetch('../data/wayanad.json')).json(),data=hydrate(raw);
+  const fixed=score(data,raw.reference.fixed),ai=plan(data);
+  const expected=raw.reference.steps.map(s=>s.site),actual=ai.steps.map(s=>s.site);
+  const points=data.sites.every((p,i)=>snap(data,...p).site===i);
+  const rejected=data.rejected.every(p=>snap(data,p[0],p[1]).why===p[2]);
+  const human=raw.reference.steps.map(s=>s.site),refined=competitivePlan(data,human),refinedScore=score(data,refined.steps.map(s=>s.site));
+  const checks={fixedScoreParity:Math.abs(fixed.cov-raw.reference.fixedCov)<1e-9,greedyOrderParity:JSON.stringify(expected)===JSON.stringify(actual),greedyScoreParity:Math.abs(ai.cov-raw.reference.cov)<1e-9,validSnapping:points,rejectionReasons:rejected,northUp:JSON.stringify(mapPoint(6000,-3000,3000))==='[0,0]',height200m:raw.h===200,coverageOver98:ai.cov>.98,aresNeverLower:refined.cov>=score(data,human).cov,refinedScoreIsReal:refined.cov===refinedScore.cov};
+  const terrainText=await(await fetch('../data/terrain.b64.txt')).text();await attachTerrain(data,Uint8Array.from(atob(terrainText.trim()),c=>c.charCodeAt(0)));
+  const rubble=data.rejected.find(p=>p[2]==='Building or rubble'),free=addFreePlacement(data,rubble[0],rubble[1]);
+  checks.acceptsRubbleWithoutSnapping=data.sites[free][0]===rubble[0]&&data.sites[free][1]===rubble[1];
+  const freePlan=competitivePlan(data,[free]);checks.freePlacementScoreIsReal=freePlan.cov===score(data,freePlan.steps.map(s=>s.site)).cov;checks.freePlacementNeverLoses=freePlan.cov>=score(data,[free]).cov;
+  const snapshot=JSON.stringify(data.people),detections=planDetections(data,[free]),set=detections.steps.map(s=>s.site),actualDetections=detectionScore(data,set),schedule=detectionSchedule(data,set);
+  checks.fixedScenario420=data.people.n===420;checks.truthUnchanged=JSON.stringify(data.people)===snapshot;checks.realPersonCount=detections.cov===actualDetections.cov;checks.noDetectionsBeforeDeployment=detectionsAt(schedule,0).count===0;checks.twoHourCountsMatch=detectionsAt(schedule,120).count===actualDetections.count;checks.detectionPlanNeverLower=actualDetections.count>=detectionScore(data,[free]).count;
+  const operation=responseOperation(data,set);
+  checks.threeIllustrativeHubs=data.response.hubs.length===3&&data.response.hubs.every(h=>h.illustrative);
+  checks.threeConnectedCandidates=data.response.access.length===3&&data.response.access.every(p=>p.path.length>1);
+  checks.noEarlyResponseDetections=responseAt(operation,0,60).count===0;
+  checks.noFutureEvents=responseEvents(operation,5,60).every(e=>e.minute<=5);
+  checks.arrivalCountsAgree=[30,60,120].every(minute=>responseAt(operation,minute,minute).count===actualDetections.count);
+  const report={passed:Object.values(checks).every(Boolean),checks,fixedCov:fixed.cov,nodeFixedCov:raw.reference.fixedCov,greedySites:actual,nodeGreedySites:expected,greedyCov:ai.cov,refinedCov:refined.cov,plannedMs:refined.ms,modelledDetected:actualDetections.count,modelledMissed:actualDetections.missed};
+  document.querySelector('#report').textContent=JSON.stringify(report,null,2);document.title=report.passed?'PASS — ARES browser checks':'FAIL — ARES browser checks';
+}catch(e){document.querySelector('#report').textContent=String(e);document.title='FAIL — ARES browser checks';}
+</script></html>
