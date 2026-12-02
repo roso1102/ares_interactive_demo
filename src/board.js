@@ -1,5 +1,6 @@
 import { layoutBalloons } from './presentation.js';
 import { ensurePhysicalMask } from './free-placement.js';
+import {viewportScale,overviewZoom,coverZoom,pinchCamera} from './map-camera.js';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Board {
@@ -8,11 +9,12 @@ export class Board {
     this.ctx = canvas.getContext('2d');
     this.guesses=hooks.kind==='guesses';
     this.maskImages = new Map();
+    this.touches=new Map();this.pinch=null;this.covering=true;this.overviewing=false;
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     canvas.addEventListener('pointerup', e => this.up(e));
-    canvas.addEventListener('pointercancel', () => { this.pointer = null; });
+    canvas.addEventListener('pointercancel', e => { this.touches.delete(e.pointerId);this.pointer=null;this.pinch=null; });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('wheel', e => { e.preventDefault(); this.zoomBy(e.deltaY < 0 ? 1.2 : 1/1.2); }, { passive:false });
     canvas.addEventListener('keydown', e => this.key(e));
@@ -23,12 +25,14 @@ export class Board {
   resize() {
     const r = this.canvas.getBoundingClientRect();
     this.w=r.width; this.h=r.height;
+    if(this.covering&&this.w&&this.h)this.zoom=coverZoom(this.w,this.h);
+    if(this.overviewing&&this.w&&this.h)this.zoom=overviewZoom(this.w,this.h);
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width=Math.round(r.width*this.dpr); this.canvas.height=Math.round(r.height*this.dpr);
     this.ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
     this.clampCenter();
   }
-  get scale() { return Math.min(this.w || 1,this.h || 1)*this.zoom/this.data.S; }
+  get scale() { return viewportScale(this.w||1,this.data.S,this.zoom); }
   point(x,y) { return [this.w/2+(x-this.center[0])*this.scale,this.h/2-(y-this.center[1])*this.scale]; }
   world(x,y) { return [(x-this.w/2)/this.scale+this.center[0],(this.h/2-y)/this.scale+this.center[1]]; }
   xy(e) { const r=this.canvas.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
@@ -37,8 +41,9 @@ export class Board {
     const bounds=[Math.max(0,(this.data.S-this.w/this.scale)/2),Math.max(0,(this.data.S-this.h/this.scale)/2)];
     for(let a=0;a<2;a++) this.center[a]=Math.max(-bounds[a],Math.min(bounds[a],this.center[a]));
   }
-  zoomBy(f) { this.zoom=Math.max(1,Math.min(6,this.zoom*f)); this.clampCenter(); }
-  fit() { this.zoom=1;this.center=[0,0]; }
+  zoomBy(f) { this.covering=this.overviewing=false;this.zoom=Math.max(overviewZoom(this.w,this.h),Math.min(8,this.zoom*f));this.clampCenter(); }
+  fit() { this.covering=false;this.overviewing=true;this.zoom=overviewZoom(this.w||1,this.h||1);this.center=[0,0]; }
+  fill(){this.covering=true;this.overviewing=false;this.zoom=coverZoom(this.w||1,this.h||1);this.center=[0,-100];this.clampCenter();}
   setSites(set) {
     for(const site of set) if(!this.set.includes(site))this.births.set(site,performance.now());
     this.set=[...set];
@@ -62,6 +67,14 @@ export class Board {
     return -1;
   }
   down(e) {
+    if(e.pointerType==='touch'){
+      this.touches.set(e.pointerId,this.xy(e));this.canvas.setPointerCapture(e.pointerId);
+      if(this.touches.size===2){
+        const [a,b]=[...this.touches.values()],midpoint=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+        this.pinch={startDistance:Math.hypot(a[0]-b[0],a[1]-b[1]),startZoom:this.zoom,anchor:this.world(...midpoint)};this.pointer=null;this.covering=this.overviewing=false;return;
+      }
+      if(this.touches.size>2){this.touches.delete(e.pointerId);return;}
+    }
     if(this.pointer || ![0,2].includes(e.button))return;
     const p=this.xy(e),site=this.hit(...p);
     this.keyboard=false;
@@ -73,14 +86,20 @@ export class Board {
   }
   move(e) {
     const p=this.xy(e);
+    if(this.touches.has(e.pointerId))this.touches.set(e.pointerId,p);
+    if(this.pinch&&this.touches.size>=2){
+      const [a,b]=[...this.touches.values()];Object.assign(this,pinchCamera({...this.pinch,width:this.w,height:this.h,S:this.data.S,distance:Math.hypot(a[0]-b[0],a[1]-b[1]),midpoint:[(a[0]+b[0])/2,(a[1]+b[1])/2]}));this.clampCenter();return;
+    }
     if(!this.pointer) { this.canvas.style.cursor=this.hit(...p)>=0?'pointer':this.interactive?'crosshair':'grab';return; }
     if(e.pointerId!==this.pointer.id)return;
     const q=this.pointer;
     if(Math.hypot(p[0]-q.start[0],p[1]-q.start[1])>7)q.drag=true;
     q.last=p;
-    if(q.drag&&q.pan){this.center=[q.center[0]-(p[0]-q.start[0])/this.scale,q.center[1]+(p[1]-q.start[1])/this.scale];this.clampCenter();}
+    if(q.drag&&q.pan){this.covering=this.overviewing=false;this.center=[q.center[0]-(p[0]-q.start[0])/this.scale,q.center[1]+(p[1]-q.start[1])/this.scale];this.clampCenter();}
   }
   up(e) {
+    this.touches.delete(e.pointerId);
+    if(this.pinch){if(this.touches.size===0)this.pinch=null;this.pointer=null;if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);return;}
     const q=this.pointer;if(!q||q.id!==e.pointerId)return;
     this.pointer=null;
     if(this.canvas.hasPointerCapture(e.pointerId))this.canvas.releasePointerCapture(e.pointerId);
@@ -156,11 +175,19 @@ export class Board {
     // well-separated dots so the overview remains readable at phone sizes.
     const drawn=[];points.sort((a,b)=>Number(b.found)-Number(a.found));
     for(const p of points){
-      if(drawn.length>=45||drawn.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<21))continue;drawn.push(p);
+      if(drawn.length>=65||drawn.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<12))continue;drawn.push(p);
       const size=this.w<500?.58:.7;
       ctx.save();ctx.translate(p.x,p.y);ctx.scale(size,size);ctx.shadowColor='#0b2530';ctx.shadowBlur=3;ctx.strokeStyle=p.found?(this.guesses?'#a7edff':'#b6ffd0'):'#fff0cf';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=2.5;ctx.lineCap='round';
       ctx.beginPath();ctx.arc(0,-9,2.8,0,Math.PI*2);ctx.fill();const wave=reduceMotion?0:Math.sin(now/500+p.i)*1.3;
       ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(0,3);ctx.moveTo(-5,0);ctx.lineTo(0,-3);ctx.lineTo(5,-4+wave);ctx.moveTo(0,3);ctx.lineTo(-3,8);ctx.moveTo(0,3);ctx.lineTo(3,8);ctx.stroke();ctx.restore();
+    }
+    for(const cluster of P.clusters||[]){
+      const ids=[];for(let i=0;i<P.n;i++)if(P.group[i]===cluster.id&&this.detected?.[i])ids.push(i);
+      if(!this.response?.revealTruth&&!ids.length)continue;
+      const [x,y]=this.point(cluster.x,cluster.y),text=this.response?.revealTruth?`${cluster.count} stranded`:`${ids.length} detected`;
+      if(x<20||x>this.w-20||y<20||y>this.h-20)continue;
+      ctx.save();ctx.font='bold 12px Trebuchet MS,Arial';const width=ctx.measureText(text).width+16,top=y+Math.max(18,cluster.radius*this.scale+8);
+      ctx.fillStyle='#102c3fef';ctx.strokeStyle='#d4bf9377';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,top,width,24,6);ctx.fill();ctx.stroke();ctx.fillStyle='#fff0d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,top+12);ctx.restore();
     }
   }
   mask(site) {

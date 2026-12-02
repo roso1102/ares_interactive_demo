@@ -36,7 +36,7 @@ No Vercel account was connected or public deployment performed as part of the lo
 - Explore the highlighted landslide scar, then choose search zones with people hidden. Start the 45-second round when ready.
 - Tap anywhere on map terrain to place a guess circle at that exact coordinate. Rubble, water and slope no longer reject placements.
 - Tap a circle’s numbered centre to select it; drag the centre or dashed edge to move it. Use × on the equipment-tray slot to remove it.
-- Drag empty terrain to pan; + / − zoom, and ⌖ fits the full study area.
+- Drag empty terrain to pan; use + / − or a two-finger pinch to zoom. Terrain fills the screen by default; ⌖ opens the full-area overview.
 - Keyboard: focus the map, arrows move the crosshair, Enter/Space places, Delete removes the nearest guess, + / − zoom, Home fits.
 - After arrival, inspect a guess circle for matches or an ARES balloon for physical coverage. During scouting, select priority areas and candidate approaches. On phones, switch between Your guesses and ARES scouting.
 
@@ -44,15 +44,15 @@ No Vercel account was connected or public deployment performed as part of the lo
 
 The visitor sees the disaster scar and three illustrative local caches (panchayat, police, hospital), chooses a simulated NDRF arrival at T+30, 60 or 120 minutes, then marks five guesses with people hidden. Local responders activate ARES during the approach period. Dispatch, scanning, detections, map-analysis candidates and a response log unfold on a shared incident clock.
 
-Only modelled ARES detections are visible during scouting. At arrival a simple two-column pop-up compares You / NDRF with ARES. It shows people and time: actual visitor seconds become approximate manual-search hours after arrival, while ARES shows completion before arrival. The final score is explicitly scripted to guarantee a clear ARES advantage; see the rules below. Both maps reveal the same fixed 420-person synthetic scenario. Blue map marks are actual geometric guess matches; green marks are modelled ARES detections.
+Only modelled ARES detections are visible during scouting. At arrival a simple two-column pop-up compares people counts for You / NDRF and ARES, with no final timing. The final score is explicitly scripted to guarantee a clear ARES advantage. Both maps reveal the same fixed 420-person stranded scenario in eight unequal groups, with no uniform background population. Blue map markers, map heading and final visitor score use the same identification subset; green markers are modelled ARES detections.
 
 All incident timings and cache locations are illustrative. The visitor guessing time and ARES computation time are measured separately. ARES uses five parallel local crews, nearest-cache straight-line transport, setup, ascent and a camera sweep. NDRF arrival is a selectable exhibition assumption, not a historical response time or field prediction. Candidate approaches follow connected archived OSM roads outside the mapped scar buffer; they require ground verification and are not confirmed safe routes.
 
-ARES is supplied the fixed synthetic population positions and terrain. This demonstrates planning with known model inputs, not discovery of unknown real survivors. No points move after guesses and ARES detections are not inflated. The final visitor score is capped at one-quarter of ARES detections under an explicitly labelled exhibition rule; it is not the raw geometric match count. One real guessing second represents ten simulated minutes of manual search after NDRF arrival. ARES completion refers to its last detection in the displayed total.
+ARES is supplied the fixed synthetic population positions and terrain. This demonstrates planning with known model inputs, not discovery of unknown real survivors. No points move after guesses and ARES detections are not inflated. The visitor identification budget is capped at one-quarter of ARES detections under an explicitly labelled exhibition rule; being inside a guessed circle does not automatically count a person as identified. The same budget applies to the map and the pop-up. The seconds-to-hours conversion has been removed.
 
 The event is 30 July 2024. Satellite captures are explicitly labelled 5 February and 16 December 2024. The physical exhibit remains an ESP32 camera + mmWave ground node; the illustrated aerostats show aerial planning.
 
-See `docs/simple-comparison-update.md` for the final pop-up and scripted rules, and `docs/local-response-update.md` for scouting, local hubs and candidate approaches. Earlier update notes document previous versions.
+See `docs/ipad-clusters-update.md` for the current counts-only result, clustered truth, wider terrain, iPad layout and validation. Earlier update notes document previous versions.
 
 ## Source and attribution
 
@@ -71,4 +71,4 @@ Credits in the game's About dialog name Sentinel-2, Copernicus DEM GLO-30, ESA W
 - `docs/placement-ux-update.md`: unrestricted placement and historical UI changes.
 - `docs/local-response-update.md`: current pre-arrival scouting, local hubs, briefing, candidate approaches and simulation assumptions. Supersedes earlier timeline and reveal behaviour.
 
-ARES evaluates physical candidates and improves them using one-site exchanges. The underlying map counts are computed without changing truth. The final modal applies the disclosed scripted visitor-score cap for presentation. No analytics, runtime CDN, account, leaderboard or share card is included. Only ARES balloon artwork is offset for readability; its launch anchors remain geographic.
+ARES evaluates physical candidates and improves them using one-site exchanges. Map markers and final counts apply the same disclosed identification rule without changing the fixed truth. No analytics, runtime CDN, account, leaderboard or share card is included. Only ARES balloon artwork is offset for readability; its launch anchors remain geographic.

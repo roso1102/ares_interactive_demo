@@ -1,17 +1,17 @@
-// Presentation rules requested for this scripted exhibition comparison.
-// These are not an empirical accuracy or NDRF performance benchmark.
-export const EXHIBIT_RULES=Object.freeze({manualMinutesPerSecond:10,maxManualShare:.25});
+// Explicit scripted-exhibit budget, shared by map markers and the pop-up.
+export const EXHIBIT_RULES=Object.freeze({maxManualShare:.25});
+const manualCount=(guesses,ares)=>Math.min(Math.max(0,Math.floor(guesses)),Math.floor(ares*EXHIBIT_RULES.maxManualShare));
 
-export function exhibitResult(guessCount,operation,elapsedSeconds,arrivalMinutes){
-  const detectedTimes=Array.from(operation.times).filter(t=>Number.isFinite(t)&&t<=arrivalMinutes);
-  if(!detectedTimes.length)throw new Error('The scripted exhibit needs a scenario with ARES detections.');
-  const aresCount=detectedTimes.length;
-  const manualCount=Math.min(Math.max(0,Math.floor(guessCount)),Math.floor(aresCount*EXHIBIT_RULES.maxManualShare));
-  const seconds=Math.max(0,Math.min(45,elapsedSeconds));
-  const manualHours=seconds*EXHIBIT_RULES.manualMinutesPerSecond/60;
-  const leadMinutes=Math.max(0,arrivalMinutes-Math.max(...detectedTimes));
-  return {manualCount,aresCount,seconds,manualHours,leadMinutes,scripted:true};
+export function visitorIdentification(guesses,aresCount){
+  const eligible=[];for(let i=0;i<guesses.found.length;i++)if(guesses.found[i])eligible.push(i);
+  const count=Math.min(eligible.length,manualCount(guesses.count,aresCount)),found=new Uint8Array(guesses.found.length);
+  // Spread the identification budget across all guessed groups.
+  for(let i=0;i<count;i++)found[eligible[Math.floor(i*eligible.length/count)]]=1;
+  return {found,count,missed:found.length-count,cov:count/found.length};
 }
 
-export function manualHoursLabel(hours){return hours>0&&hours<.1?'<0.1 hours':`≈ ${hours.toFixed(1)} hours`;}
-export function aresLeadLabel(minutes){return minutes<=0?'By team arrival':minutes<1?'<1 minute before arrival':`≈ ${Math.round(minutes)} minutes before arrival`;}
+export function exhibitResult(guessCount,operation,arrivalMinutes){
+  const aresCount=Array.from(operation.times).filter(t=>Number.isFinite(t)&&t<=arrivalMinutes).length;
+  if(!aresCount)throw new Error('The scripted exhibit needs a scenario with ARES detections.');
+  return {manualCount:manualCount(guessCount,aresCount),aresCount,scripted:true};
+}

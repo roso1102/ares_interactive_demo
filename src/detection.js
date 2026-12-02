@@ -1,7 +1,7 @@
 import {competitivePlan} from './competitive-plan.js';
 
 export function hydratePeople(raw){
-  const out={n:raw.n,seed:raw.seed,dev:new Uint8Array(raw.n).fill(1)};
+  const out={n:raw.n,seed:raw.seed,distribution:raw.distribution,dev:new Uint8Array(raw.n).fill(1),group:Object.freeze([...(raw.group||[])]),clusters:Object.freeze((raw.clusters||[]).map(c=>Object.freeze({...c})))};
   for(const key of ['x','y','z','roofH','cls'])out[key]=Object.freeze([...raw[key]]);
   return Object.freeze(out);
 }

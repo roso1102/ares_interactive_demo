@@ -18,7 +18,10 @@ test('420 seeded locations are fixed before placement and unchanged by either pl
  planDetections(data,[point],model);resetFreePlacements(data);
  assert.equal(data.people.n,420);assert.equal(data.people.seed,7);assert.equal(JSON.stringify(data.people),before);
  assert.throws(()=>{data.people.x[0]=123;},TypeError);
- assert.ok(data.people.x.some((x,i)=>Math.abs(x)>2000||Math.abs(data.people.y[i])>2000));
+ assert.equal(data.people.distribution,'stranded-clusters');assert.equal(data.people.clusters.length,8);
+ assert.deepEqual(data.people.clusters.map(c=>c.count),[150,100,65,45,30,18,8,4]);
+ for(let i=0;i<data.people.n;i++){const cluster=data.people.clusters[data.people.group[i]];assert.ok(Math.hypot(data.people.x[i]-cluster.x,data.people.y[i]-cluster.y)<=cluster.radius);assert.ok(![1,6].includes(data.people.cls[i]));}
+ assert.throws(()=>{data.people.clusters[0].count=1;},TypeError);
 });
 test('person detection lists agree with unchanged camera and joint-radio engine',()=>{
  const data=fresh();for(const j of [0,178,192,494,567]){
@@ -27,7 +30,7 @@ test('person detection lists agree with unchanged camera and joint-radio engine'
  }
 });
 test('people are counted once across overlapping balloons and correctly marked missed',()=>{
- const data=fresh(),set=[192,178,567,174,494],score=detectionScore(data,set),ids=new Set(set.flatMap(i=>Array.from(data.peopleSp[i].c)));
+ const data=fresh(),set=raw.reference.peopleSteps.map(s=>s.site),score=detectionScore(data,set),ids=new Set(set.flatMap(i=>Array.from(data.peopleSp[i].c)));
  assert.equal(score.count,ids.size);assert.equal(score.count,raw.reference.peopleFound);assert.equal(score.count+score.missed,420);
  assert.equal(detectionScore(data,[192,192]).count,detectionScore(data,[192]).count);
 });

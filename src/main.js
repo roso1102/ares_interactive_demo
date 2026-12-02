@@ -6,7 +6,7 @@ import {guessScore} from './guessing.js';
 import {planDetections} from './detection.js';
 import {simDuration,planningDuration} from './search-simulation.js';
 import {RESPONSE_ASSUMPTIONS,responseOperation,responseAt,responseEvents,incidentClock} from './response.js';
-import {exhibitResult,manualHoursLabel,aresLeadLabel} from './exhibit-result.js';
+import {exhibitResult,visitorIdentification} from './exhibit-result.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const show=(s,on=true)=>{(typeof s==='string'?$(s):s).hidden=!on;};
@@ -65,7 +65,7 @@ function tour(step){
   const stages=[
     ['1 OF 3 · THE DISASTER','A landslide cut through this valley.','Follow the orange scar through Mundakkai and Chooralmala. An alert goes out. NDRF is mobilising; people’s locations are still unknown.','See local readiness'],
     ['2 OF 3 · ALREADY NEARBY','ARES is already here.','Units are cached locally at a panchayat, police station and hospital. Nearby responders can activate ARES while specialist teams are travelling. The hub locations shown are illustrative.','Make your guesses'],
-    ['3 OF 3 · YOUR MISSION','You plan NDRF’s manual search.','Mark five circles where you think people might be. In this scripted exhibit, each second you take represents 10 minutes of manual search after NDRF arrives. ARES scouts before arrival.','Start 45-second round']
+    ['3 OF 3 · YOUR MISSION','You plan NDRF’s manual search.','Mark five circles where you think stranded people might be. People are hidden in uneven groups. Compare your manual identifications with ARES in this scripted exhibition challenge.','Start 45-second round']
   ],copy=stages[step];
   $('#tour-step').textContent=copy[0];$('#tour-title').textContent=copy[1];$('#tour-copy').textContent=copy[2];$('#tour-next').textContent=copy[3];
   show('#hub-key',step===1);show('#arrival-setting',step===2);
@@ -88,7 +88,7 @@ function start(){
   $('#game').classList.remove('is-tour');show('#mission-tour',false);show('#equipment');show('#clock');show('.placement-hint');
   $('#mission-text').textContent='Where might people be before help arrives?';youBoard.showHubs=true;incidentStatus(0);$('#local-detail').textContent='Make guesses · incident replay starts next';
   if(youBoard.flight){youBoard.zoom=youBoard.flight.zoom;youBoard.center=[...youBoard.flight.center];youBoard.flight=null;youBoard.clampCenter();}
-  youBoard.zoom=1.15;youBoard.center=[0,0];youBoard.resize();youBoard.cursor=[...youBoard.center];
+  youBoard.resize();youBoard.fill();youBoard.cursor=[...youBoard.center];
   state.planningStarted=performance.now();state.deadline=state.planningStarted+45000;updateClock();state.timer=setInterval(updateClock,100);
   $('#you-map').focus({preventScroll:true});announce('Round started. Five guess circles and 45 seconds.');
 }
@@ -121,11 +121,12 @@ async function deploy(){
   youBoard.interactive=false;youBoard.keyboard=false;youBoard.pointer=null;
   aiPlan=planDetections(data,state.player);state.ai=aiPlan.steps.map(s=>s.site);state.shown=[...state.ai];
   state.guesses=guessScore(data,state.player);state.operation=responseOperation(data,state.ai);state.schedules={ares:state.operation.times};
+  state.visitor=visitorIdentification(state.guesses,responseAt(state.operation,state.arrivalMinutes,state.arrivalMinutes).count);
   $('#game').classList.add('reveal');show('#equipment',false);show('#results');show('#ares-panel');show('#clock',false);show('#event-context',false);show('.placement-hint',false);$$('.panel-heading').forEach(el=>show(el));
   $('#timing').textContent=`Measured on this device: your guessing ${planningDuration(state.humanPlanningSeconds)} · ARES planning ${planningDuration(aiPlan.ms/1000)} (computation only)`;
   $('#timeline-slider').max=state.arrivalMinutes;
-  for(const board of [youBoard,aresBoard]){board.showHubs=true;board.selected=-1;board.fit();}
-  aresBoard.setSites(state.ai);state.activeTeam=innerWidth<900?'ares':'you';layout();
+  for(const board of [youBoard,aresBoard]){board.showHubs=true;board.selected=-1;board.fill();}
+  aresBoard.setSites(state.ai);state.activeTeam=innerWidth<1280?'ares':'you';layout();
   show('#search-timeline');show('#response-briefing');show('#intelligence');show('#reveal-legend');
   state.phase='search';state.searchTouched=false;state.showTruth=true;state.intelKey='';
   $('#result-title').setAttribute('tabindex','-1');$('#result-title').focus({preventScroll:true});
@@ -140,12 +141,12 @@ function renderSearch(minute){
   state.wasArrived=arrived;
   if(!arrived){$('#game').classList.remove('comparison-finished');show('#comparison-toolbar',false);}
   $('#timeline-slider').value=state.minute;$('#timeline-clock').textContent=`${incidentClock(state.minute)} / ${state.arrivalMinutes} min`;
-  const guesses=state.guesses;youBoard.detected=guesses.found;aresBoard.detected=snapshot.found;
+  const guesses=state.visitor;youBoard.detected=guesses.found;aresBoard.detected=snapshot.found;
   youBoard.showPeople=arrived;aresBoard.showPeople=true;
   for(const board of [youBoard,aresBoard])board.response={minute:state.minute,operation:state.operation,snapshot,revealTruth};
-  $('#you-percent').textContent=arrived?`${guesses.count} in guesses`:'Guesses locked';
+  $('#you-percent').textContent=arrived?`${guesses.count} identified`:'Guesses locked';
   $('#you-score').textContent=arrived?String(guesses.count):'—';
-  $('#you-people').textContent=arrived?`${guesses.missed} outside your circles · geometric matches`:`${state.player.length} guessed areas · scored when the full scenario is revealed`;
+  $('#you-people').textContent=arrived?`${guesses.missed} unidentified · scripted manual-search budget`:`${state.player.length} guessed areas · scored when the full scenario is revealed`;
   $('#you-bar').style.width=arrived?`${guesses.cov*100}%`:'0%';
   $('#ares-percent').textContent=`${snapshot.count} detected`;
   $('#ares-score').textContent=String(snapshot.count);
@@ -156,10 +157,10 @@ function renderSearch(minute){
   $('#brief-lead').textContent=snapshot.first==null?'Pending':`${Math.max(0,Math.floor(state.arrivalMinutes-snapshot.first))} min`;
   $('#result-title').textContent=arrived?'NDRF arrives with a starting picture.':'ARES is building the arrival briefing.';
   $('#mission-text').textContent=arrived?'Local intelligence, ready for arriving teams.':'Local ARES scouts while NDRF is en route.';
-  $('#xray-note').textContent=state.inspectNote||(arrived?`${revealTruth?'Full scenario revealed':'Undiscovered people hidden'}: blue = inside your guesses; green = ARES detected before arrival. Select a circle or balloon to inspect.`:'Only ARES detections are visible. Your guesses stay locked until arrival. Candidate paths come from map analysis and require ground checks.');
+  $('#xray-note').textContent=state.inspectNote||(arrived?`${revealTruth?'Full scenario revealed':'Undiscovered people hidden'}: blue = your identified people; green = ARES detected before arrival. Select a circle or balloon to inspect.`:'Only ARES detections are visible. Your guesses stay locked until arrival. Candidate paths come from map analysis and require ground checks.');
   show('#truth-controls',arrived);show('#inspect-buttons',arrived);show('#again-button',arrived);
   $('#truth-toggle').textContent=state.showTruth?'Hide undiscovered people':'Reveal full scenario';$('#truth-toggle').setAttribute('aria-pressed',String(state.showTruth));
-  $('.truth-controls span').textContent=state.showTruth?'Full fixed scenario revealed for comparison':'Showing only ARES detections and people inside your guesses';
+  $('.truth-controls span').textContent=state.showTruth?'Full fixed scenario revealed for comparison':'Showing ARES detections and your identified people';
   $('#reveal-legend').classList.toggle('truth-visible',arrived);
   incidentStatus(state.minute,snapshot);renderIntelligence(snapshot);
 }
@@ -171,16 +172,16 @@ function renderIntelligence(snapshot){
   if(!snapshot.priorities.length)priorities.textContent='Waiting for first detections';
   snapshot.priorities.forEach((priority,i)=>{const b=document.createElement('button');b.className='intel-item';b.textContent=`P${i+1} · Zone ${state.ai.indexOf(priority.site)+1} · ${priority.count} ${priority.count===1?'person':'people'}`;b.addEventListener('click',()=>focusIntelligence(priority.site));priorities.append(b);});
   const access=$('#access-list');access.replaceChildren();if(!snapshot.access.length)access.textContent='Archived roads and scar under review';
-  for(const point of snapshot.access){const b=document.createElement('button');b.className='intel-item access-item';b.textContent=`${point.id} · ${point.hubId} approach · ${(point.length/1000).toFixed(1)} km`;b.setAttribute('aria-label',`Inspect candidate access ${point.id}`);b.addEventListener('click',()=>{switchTeam('ares');aresBoard.selected=-1;aresBoard.center=[...point.point];aresBoard.zoom=3;aresBoard.clampCenter();mapNote(`${point.id}: connected ${point.road} approach from ${point.hubId}. Archived road sections intersecting the scar buffer are excluded. Candidate entry / exit only; surface, bridges and actual passability need ground verification.`);});access.append(b);}
+  for(const point of snapshot.access){const b=document.createElement('button');b.className='intel-item access-item';b.textContent=`${point.id} · ${point.hubId} approach · ${(point.length/1000).toFixed(1)} km`;b.setAttribute('aria-label',`Inspect candidate access ${point.id}`);b.addEventListener('click',()=>{switchTeam('ares');aresBoard.selected=-1;aresBoard.covering=aresBoard.overviewing=false;aresBoard.center=[...point.point];aresBoard.zoom=3;aresBoard.clampCenter();mapNote(`${point.id}: connected ${point.road} approach from ${point.hubId}. Archived road sections intersecting the scar buffer are excluded. Candidate entry / exit only; surface, bridges and actual passability need ground verification.`);});access.append(b);}
   if(snapshot.arrived)inspectionButtons();
 }
 function mapNote(text){state.inspectNote=text;$('#xray-note').textContent=text;announce(text);}
-function focusIntelligence(site){switchTeam('ares');aresBoard.selected=-1;aresBoard.center=[...data.sites[site]];aresBoard.zoom=4;aresBoard.clampCenter();mapNote('Priority search area from unique modelled detections. Priority reflects people located, not medical triage.');}
+function focusIntelligence(site){switchTeam('ares');aresBoard.selected=-1;aresBoard.covering=aresBoard.overviewing=false;aresBoard.center=[...data.sites[site]];aresBoard.zoom=4;aresBoard.clampCenter();mapNote('Priority search area from unique modelled detections. Priority reflects people located, not medical triage.');}
 function pauseSearch(){state.searchPlaying=false;cancelAnimationFrame(state.searchFrame);$('#timeline-play').textContent='Play scouting';}
 function playSearch(){
   if(!state.operation||state.searchPlaying)return;
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){renderSearch(state.arrivalMinutes);finishSearch();return;}
-  if(state.minute>=state.arrivalMinutes){state.inspectNote=null;renderSearch(0);youBoard.fit();aresBoard.fit();}
+  if(state.minute>=state.arrivalMinutes){state.inspectNote=null;renderSearch(0);youBoard.fill();aresBoard.fill();}
   state.phase='search';state.searchPlaying=true;$('#timeline-play').textContent='Pause';const from=state.minute,start=performance.now(),round=state.round;
   const frame=now=>{if(!state.searchPlaying||state.round!==round)return;renderSearch(Math.min(state.arrivalMinutes,from+(now-start)/1000*state.arrivalMinutes/RESPONSE_ASSUMPTIONS.animationSeconds));if(state.minute>=state.arrivalMinutes){finishSearch();return;}state.searchFrame=requestAnimationFrame(frame);};
   state.searchFrame=requestAnimationFrame(frame);
@@ -190,19 +191,16 @@ function finishSearch(){
   $('#game').classList.add('comparison-finished');show('#comparison-toolbar');layout();showComparison();
 }
 function showComparison(){
-  const result=exhibitResult(state.guesses.count,state.operation,state.humanPlanningSeconds,state.arrivalMinutes);
+  const result=exhibitResult(state.guesses.count,state.operation,state.arrivalMinutes);
   $('#manual-final-people').textContent=result.manualCount;
   $('#ares-final-people').textContent=result.aresCount;
-  $('#manual-real-time').textContent=`You took ${result.seconds.toFixed(1)} seconds`;
-  $('#manual-final-time').textContent=manualHoursLabel(result.manualHours);
-  $('#ares-final-time').textContent=aresLeadLabel(result.leadMinutes);
   if(!$('#final-comparison').open)$('#final-comparison').showModal();
-  announce(`Scripted exhibition comparison. You / NDRF: ${result.manualCount} people, ${result.seconds.toFixed(1)} seconds played, representing ${manualHoursLabel(result.manualHours)} after team arrival. ARES: ${result.aresCount} modelled people detected, ${aresLeadLabel(result.leadMinutes)}. The exhibit fixes the ARES advantage.`);
+  announce(`Scripted exhibition comparison. You / NDRF: ${result.manualCount} people identified. ARES: ${result.aresCount} people detected. The map markers and result use the same counts. The exhibit fixes the ARES advantage.`);
 }
 
 function layout(){
   if(!youBoard||!$('#game').offsetWidth)return;
-  const reveal=['reveal','search','result'].includes(state.phase),mobile=innerWidth<900;
+  const reveal=['reveal','search','result'].includes(state.phase),mobile=innerWidth<1280;
   show('#mobile-tabs',reveal&&mobile);
   $('#you-panel').classList.toggle('mobile-visible',!reveal||state.activeTeam==='you');$('#ares-panel').classList.toggle('mobile-visible',state.activeTeam==='ares');
   $$('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.activeTeam));
@@ -222,10 +220,10 @@ function inspect(team,site){
   const board=team==='you'?youBoard:aresBoard,other=team==='you'?aresBoard:youBoard;
   board.selected=board.selected===site?-1:site;other.selected=-1;switchTeam(team);inspectionButtons();
   if(board.selected<0){mapNote('Selection closed. Select a guess circle or ARES balloon.');return;}
-  board.center=[...data.sites[site]];board.zoom=Math.max(board.zoom,4);
+  board.covering=board.overviewing=false;board.center=[...data.sites[site]];board.zoom=Math.max(board.zoom,4);
   if(team==='you'){
     const count=guessScore(data,[site]).count;
-    mapNote(`Guess ${board.set.indexOf(site)+1}: ${count} fixed scenario people inside this circle. This is a guessed area, with no camera, radio or deployment simulation. Overlapping guesses count each person once in your total.`);return;
+    mapNote(`Guess ${board.set.indexOf(site)+1}: ${count} stranded people are inside this circle. Blue markers show the subset identified within the scripted manual-search budget. Your total is ${state.visitor.count}, matching the final result.`);return;
   }
   ensurePhysicalMask(data,site);
   const counts=data.reasons[site],total=counts.slice(0,5).reduce((a,b)=>a+b,0),clear=counts[0]/total;

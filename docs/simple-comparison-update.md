@@ -1,5 +1,7 @@
 # Simple scripted exhibition ending
 
+Historical version: final timing and raw-match map markers were superseded by [the iPad and stranded-cluster update](ipad-clusters-update.md).
+
 The final result automatically opens a two-column modal: You / NDRF versus ARES. Each column shows its people count and time relative to the assumed NDRF arrival. The earlier detailed dashboard is hidden after arrival. View map closes the modal; Show comparison reopens it; Play again resets the round.
 
 The guaranteed ARES advantage is an explicit exhibition rule, not an empirical benchmark. The modal says “Scripted exhibition comparison” and “Illustrative result with a fixed ARES advantage.”

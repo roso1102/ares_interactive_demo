@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import {buildResponseMap} from './response-map.mjs';
+import {strandedPeople} from './stranded-people.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { loadARES, useLocalData } = require('../engine/load.cjs');
@@ -19,7 +20,7 @@ const { sp } = Mo.coverCells(T, B, SS.sites, p, E, shadow);
 const { w, kq, W } = Mo.weightsOf(B, p);
 const greedy = Mo.greedy(sp, SS.sites.length, B.N, w, kq, W, .999, 5);
 // One fixed, seeded synthetic scenario. Never resampled after either placement.
-const truth=Mo.genPeople(T,M,sc,sc.people,1,7),peopleResult=Mo.coverPeople(T,truth,SS.sites,p,E,shadow);
+const truth=strandedPeople(T,M,SS.sites,C,7),peopleResult=Mo.coverPeople(T,truth,SS.sites,p,E,shadow);
 const peopleSp=SS.sites.map((_,j)=>Array.from({length:truth.n},(_,i)=>i).filter(i=>peopleResult.det[j*truth.n+i]&&peopleResult.mar[j*truth.n+i]>=p.fade));
 const peopleReference=Mo.greedy(peopleSp.map(c=>({c:Int32Array.from(c)})),SS.sites.length,truth.n,new Float32Array(truth.n).fill(1),new Uint8Array(truth.n).fill(1),truth.n,1,5);
 const radius = Mo.footR(p, p.h), maskN = 17;
@@ -55,7 +56,7 @@ const data = {
   populationAssumption: sc.people, populationScale: B.scale,
   orientation: '+x east, +y north; image top = +S/2; no JPG flip',
   terrainG:T.G,parameters:p,cz:arr(B.cz),ccls:arr(B.ccls),hazard:{G:T.G,cells:hazardCells,flow,origin:M.incident},
-  people:{n:truth.n,seed:7,x:truth.x,y:truth.y,z:truth.z,roofH:truth.roofH,cls:truth.cls},peopleSp,searchBase:M.icp,
+  people:{n:truth.n,seed:7,distribution:truth.distribution,group:truth.group,clusters:truth.clusters,x:truth.x,y:truth.y,z:truth.z,roofH:truth.roofH,cls:truth.cls},peopleSp,searchBase:M.icp,
   response:buildResponseMap(P.osm.roads,M.hazMask,T.S,T.G),
   cx: arr(B.cx), cy: arr(B.cy), lam: arr(B.lam), w: arr(w), kq: arr(kq), prio: arr(B.prio),
   sites: SS.sites.map(s => [s.x, s.y]), rejected: SS.rejected.map(s => [s.x, s.y, s.why]),
