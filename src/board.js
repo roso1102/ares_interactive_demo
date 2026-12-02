@@ -1,6 +1,7 @@
 import { layoutBalloons } from './presentation.js';
 import { ensurePhysicalMask } from './free-placement.js';
 import {viewportScale,overviewZoom,coverZoom,pinchCamera} from './map-camera.js';
+import {landscapeMapZoom} from './viewport-layout.js';
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class Board {
@@ -25,7 +26,7 @@ export class Board {
   resize() {
     const r = this.canvas.getBoundingClientRect();
     this.w=r.width; this.h=r.height;
-    if(this.covering&&this.w&&this.h)this.zoom=coverZoom(this.w,this.h);
+    if(this.covering&&this.w&&this.h)this.zoom=this.defaultZoom();
     if(this.overviewing&&this.w&&this.h)this.zoom=overviewZoom(this.w,this.h);
     this.dpr = Math.min(devicePixelRatio || 1, 2);
     this.canvas.width=Math.round(r.width*this.dpr); this.canvas.height=Math.round(r.height*this.dpr);
@@ -43,7 +44,8 @@ export class Board {
   }
   zoomBy(f) { this.covering=this.overviewing=false;this.zoom=Math.max(overviewZoom(this.w,this.h),Math.min(8,this.zoom*f));this.clampCenter(); }
   fit() { this.covering=false;this.overviewing=true;this.zoom=overviewZoom(this.w||1,this.h||1);this.center=[0,0]; }
-  fill(){this.covering=true;this.overviewing=false;this.zoom=coverZoom(this.w||1,this.h||1);this.center=[0,-100];this.clampCenter();}
+  defaultZoom(){return document.documentElement.classList.contains('tablet-landscape')?landscapeMapZoom(this.w||1,this.h||1,this.data.S):coverZoom(this.w||1,this.h||1);}
+  fill(){this.covering=true;this.overviewing=false;this.zoom=this.defaultZoom();this.center=[0,-100];this.clampCenter();}
   setSites(set) {
     for(const site of set) if(!this.set.includes(site))this.births.set(site,performance.now());
     this.set=[...set];
@@ -186,7 +188,7 @@ export class Board {
       if(!this.response?.revealTruth&&!ids.length)continue;
       const [x,y]=this.point(cluster.x,cluster.y),text=this.response?.revealTruth?`${cluster.count} stranded`:`${ids.length} detected`;
       if(x<20||x>this.w-20||y<20||y>this.h-20)continue;
-      ctx.save();ctx.font='bold 12px Trebuchet MS,Arial';const width=ctx.measureText(text).width+16,top=y+Math.max(18,cluster.radius*this.scale+8);
+      ctx.save();ctx.font='bold 12px Trebuchet MS,Arial';const width=ctx.measureText(text).width+16,below=y+Math.max(18,cluster.radius*this.scale+8),top=below+24>this.h-8?Math.max(6,y-cluster.radius*this.scale-32):below;
       ctx.fillStyle='#102c3fef';ctx.strokeStyle='#d4bf9377';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,top,width,24,6);ctx.fill();ctx.stroke();ctx.fillStyle='#fff0d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,top+12);ctx.restore();
     }
   }

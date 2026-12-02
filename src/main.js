@@ -7,6 +7,7 @@ import {planDetections} from './detection.js';
 import {simDuration,planningDuration} from './search-simulation.js';
 import {RESPONSE_ASSUMPTIONS,responseOperation,responseAt,responseEvents,incidentClock} from './response.js';
 import {exhibitResult,visitorIdentification} from './exhibit-result.js';
+import {isLandscapeTablet} from './viewport-layout.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const show=(s,on=true)=>{(typeof s==='string'?$(s):s).hidden=!on;};
@@ -39,6 +40,14 @@ $('#truth-toggle').addEventListener('click',()=>{state.showTruth=!state.showTrut
 $$('[data-zoom]').forEach(button=>button.addEventListener('click',()=>{const board=button.dataset.map==='you'?youBoard:aresBoard;if(!board)return;if(button.dataset.zoom==='home')board.fit();else board.zoomBy(button.dataset.zoom==='in'?1.4:1/1.4);}));
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>switchTeam(b.dataset.tab)));
 window.addEventListener('resize',layout);
+window.visualViewport?.addEventListener('resize',layout);
+function configureViewport(){
+  const root=document.documentElement,vv=window.visualViewport;
+  root.classList.toggle('tablet-landscape',isLandscapeTablet(innerWidth,innerHeight,matchMedia('(pointer: coarse)').matches));
+  root.style.setProperty('--app-height',`${vv&&vv.scale===1?vv.height:innerHeight}px`);
+}
+const singleMap=()=>innerWidth<1280||document.documentElement.classList.contains('tablet-landscape');
+configureViewport();
 
 function home(){if(!data)return;state.phase='intro';show('#intro');show('#game',false);show('#clock',false);$('#mission-text').textContent='Ready locally. Acting early.';$('#play-button').focus();}
 function brief(){
@@ -71,6 +80,7 @@ function tour(step){
   show('#hub-key',step===1);show('#arrival-setting',step===2);
   $('#mission-text').textContent=step===0?'An alert. A response window.':step===1?'Locally available. Activated early.':'Your guesses first. ARES scouts next.';
   $('#legend-people').hidden=true;youBoard.showPeople=false;youBoard.showHubs=aresBoard.showHubs=step>=1;
+  if(document.documentElement.classList.contains('tablet-landscape'))step===1?youBoard.fit():youBoard.fill();
   incidentStatus(0);$('#tour-next').focus({preventScroll:true});
 }
 function incidentStatus(minute,snapshot){
@@ -126,7 +136,7 @@ async function deploy(){
   $('#timing').textContent=`Measured on this device: your guessing ${planningDuration(state.humanPlanningSeconds)} · ARES planning ${planningDuration(aiPlan.ms/1000)} (computation only)`;
   $('#timeline-slider').max=state.arrivalMinutes;
   for(const board of [youBoard,aresBoard]){board.showHubs=true;board.selected=-1;board.fill();}
-  aresBoard.setSites(state.ai);state.activeTeam=innerWidth<1280?'ares':'you';layout();
+  aresBoard.setSites(state.ai);state.activeTeam=singleMap()?'ares':'you';layout();
   show('#search-timeline');show('#response-briefing');show('#intelligence');show('#reveal-legend');
   state.phase='search';state.searchTouched=false;state.showTruth=true;state.intelKey='';
   $('#result-title').setAttribute('tabindex','-1');$('#result-title').focus({preventScroll:true});
@@ -150,6 +160,7 @@ function renderSearch(minute){
   $('#you-bar').style.width=arrived?`${guesses.cov*100}%`:'0%';
   $('#ares-percent').textContent=`${snapshot.count} detected`;
   $('#ares-score').textContent=String(snapshot.count);
+  $('#manual-map-summary').textContent=String(guesses.count);$('#ares-map-summary').textContent=String(snapshot.count);
   $('#ares-people').textContent=arrived?`${snapshot.count} detected before arrival · ${snapshot.missed} undetected`:'Modelled detections logged while NDRF is en route';
   $('#ares-bar').style.width=`${snapshot.count/data.people.n*100}%`;
   $('#brief-first').textContent=snapshot.first==null?'Pending':`T+${simDuration(snapshot.first)}`;
@@ -199,8 +210,9 @@ function showComparison(){
 }
 
 function layout(){
+  configureViewport();
   if(!youBoard||!$('#game').offsetWidth)return;
-  const reveal=['reveal','search','result'].includes(state.phase),mobile=innerWidth<1280;
+  const reveal=['reveal','search','result'].includes(state.phase),mobile=singleMap();
   show('#mobile-tabs',reveal&&mobile);
   $('#you-panel').classList.toggle('mobile-visible',!reveal||state.activeTeam==='you');$('#ares-panel').classList.toggle('mobile-visible',state.activeTeam==='ares');
   $$('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===state.activeTeam));

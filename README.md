@@ -52,7 +52,7 @@ ARES is supplied the fixed synthetic population positions and terrain. This demo
 
 The event is 30 July 2024. Satellite captures are explicitly labelled 5 February and 16 December 2024. The physical exhibit remains an ESP32 camera + mmWave ground node; the illustrated aerostats show aerial planning.
 
-See `docs/ipad-clusters-update.md` for the current counts-only result, clustered truth, wider terrain, iPad layout and validation. Earlier update notes document previous versions.
+See `docs/landscape-fit-update.md` for the larger iPad landscape layout, and `docs/ipad-clusters-update.md` for the counts-only result and clustered truth. Earlier update notes document previous versions.
 
 ## Source and attribution
 
