@@ -19,7 +19,7 @@ test('420 seeded locations are fixed before placement and unchanged by either pl
  assert.equal(data.people.n,420);assert.equal(data.people.seed,7);assert.equal(JSON.stringify(data.people),before);
  assert.throws(()=>{data.people.x[0]=123;},TypeError);
  assert.equal(data.people.distribution,'stranded-clusters');assert.equal(data.people.clusters.length,8);
- assert.deepEqual(data.people.clusters.map(c=>c.count),[150,100,65,45,30,18,8,4]);
+ assert.deepEqual(data.people.clusters.map(c=>c.count),[110,85,65,50,40,30,25,15]);
  for(let i=0;i<data.people.n;i++){const cluster=data.people.clusters[data.people.group[i]];assert.ok(Math.hypot(data.people.x[i]-cluster.x,data.people.y[i]-cluster.y)<=cluster.radius);assert.ok(![1,6].includes(data.people.cls[i]));}
  assert.throws(()=>{data.people.clusters[0].count=1;},TypeError);
 });

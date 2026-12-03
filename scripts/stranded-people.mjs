@@ -1,7 +1,7 @@
 // Fixed, uneven fictional stranded groups. No uniform background population.
 // Generated before play, independent of all visitor input.
 export function strandedPeople(T,M,sites,core,seed=7){
-  const counts=[150,100,65,45,30,18,8,4],fractions=[.34,.48,.67,.22,.79,.58,.9,.12];
+  const counts=[110,85,65,50,40,30,25,15],fractions=[.34,.48,.67,.22,.79,.58,.9,.12];
   const R=core.mulberry32(seed*7919+101),P={n:420,seed,distribution:'stranded-clusters',x:[],y:[],z:[],roofH:[],cls:[],dev:[],group:[],clusters:[]};
   const rows=[];
   for(let j=0;j<T.G;j++){
@@ -12,9 +12,9 @@ export function strandedPeople(T,M,sites,core,seed=7){
   const centres=[];
   for(let g=0;g<counts.length;g++){
     const target=rows[Math.min(rows.length-1,Math.floor(fractions[g]*rows.length))];
-    const ranked=sites.filter(s=>centres.every(c=>Math.hypot(s.x-c.x,s.y-c.y)>230)).sort((a,b)=>Math.hypot(a.x-target[0],a.y-target[1])-Math.hypot(b.x-target[0],b.y-target[1]));
+    const ranked=sites.filter(s=>centres.every(c=>Math.hypot(s.x-c.x,s.y-c.y)>370)).sort((a,b)=>Math.hypot(a.x-target[0],a.y-target[1])-Math.hypot(b.x-target[0],b.y-target[1]));
     const centre=ranked[0];if(!centre)throw new Error('Not enough distinct terrain patches for stranded groups');centres.push(centre);
-    const radius=70+(g%3)*25,spread=radius/2.8,cluster={id:g,x:centre.x,y:centre.y,count:counts[g],radius};P.clusters.push(cluster);
+    const radius=40+(g%3)*10,spread=radius/2.8,cluster={id:g,x:centre.x,y:centre.y,count:counts[g],radius};P.clusters.push(cluster);
     for(let person=0;person<counts[g];person++){
       let point=null;
       for(let attempt=0;attempt<200;attempt++){

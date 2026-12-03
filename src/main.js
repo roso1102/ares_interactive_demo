@@ -6,7 +6,7 @@ import {guessScore} from './guessing.js';
 import {planDetections} from './detection.js';
 import {simDuration,planningDuration} from './search-simulation.js';
 import {RESPONSE_ASSUMPTIONS,responseOperation,responseAt,responseEvents,incidentClock} from './response.js';
-import {exhibitResult,visitorIdentification} from './exhibit-result.js';
+import {exhibitResult} from './exhibit-result.js';
 import {isLandscapeTablet} from './viewport-layout.js';
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -74,7 +74,7 @@ function tour(step){
   const stages=[
     ['1 OF 3 · THE DISASTER','A landslide cut through this valley.','Follow the orange scar through Mundakkai and Chooralmala. An alert goes out. NDRF is mobilising; people’s locations are still unknown.','See local readiness'],
     ['2 OF 3 · ALREADY NEARBY','ARES is already here.','Units are cached locally at a panchayat, police station and hospital. Nearby responders can activate ARES while specialist teams are travelling. The hub locations shown are illustrative.','Make your guesses'],
-    ['3 OF 3 · YOUR MISSION','You plan NDRF’s manual search.','Mark five circles where you think stranded people might be. People are hidden in uneven groups. Compare your manual identifications with ARES in this scripted exhibition challenge.','Start 45-second round']
+    ['3 OF 3 · YOUR MISSION','Where would you search?','Mark five 125 m guess areas. Every person inside counts once. ARES uses wider aerial scans of about 275 m and known scenario inputs. People stay hidden until the reveal.','Start 45-second round']
   ],copy=stages[step];
   $('#tour-step').textContent=copy[0];$('#tour-title').textContent=copy[1];$('#tour-copy').textContent=copy[2];$('#tour-next').textContent=copy[3];
   show('#hub-key',step===1);show('#arrival-setting',step===2);
@@ -129,9 +129,8 @@ async function deploy(){
   clearInterval(state.timer);state.phase='reveal';const round=state.round;
   state.humanPlanningSeconds=(Math.min(performance.now(),state.deadline)-state.planningStarted)/1000;
   youBoard.interactive=false;youBoard.keyboard=false;youBoard.pointer=null;
-  aiPlan=planDetections(data,state.player);state.ai=aiPlan.steps.map(s=>s.site);state.shown=[...state.ai];
+  aiPlan=planDetections(data,state.player,globalThis.ARES.model,state.arrivalMinutes);state.ai=aiPlan.steps.map(s=>s.site);state.shown=[...state.ai];
   state.guesses=guessScore(data,state.player);state.operation=responseOperation(data,state.ai);state.schedules={ares:state.operation.times};
-  state.visitor=visitorIdentification(state.guesses,responseAt(state.operation,state.arrivalMinutes,state.arrivalMinutes).count);
   $('#game').classList.add('reveal');show('#equipment',false);show('#results');show('#ares-panel');show('#clock',false);show('#event-context',false);show('.placement-hint',false);$$('.panel-heading').forEach(el=>show(el));
   $('#timing').textContent=`Measured on this device: your guessing ${planningDuration(state.humanPlanningSeconds)} · ARES planning ${planningDuration(aiPlan.ms/1000)} (computation only)`;
   $('#timeline-slider').max=state.arrivalMinutes;
@@ -151,12 +150,12 @@ function renderSearch(minute){
   state.wasArrived=arrived;
   if(!arrived){$('#game').classList.remove('comparison-finished');show('#comparison-toolbar',false);}
   $('#timeline-slider').value=state.minute;$('#timeline-clock').textContent=`${incidentClock(state.minute)} / ${state.arrivalMinutes} min`;
-  const guesses=state.visitor;youBoard.detected=guesses.found;aresBoard.detected=snapshot.found;
+  const guesses=state.guesses;youBoard.detected=guesses.found;aresBoard.detected=snapshot.found;
   youBoard.showPeople=arrived;aresBoard.showPeople=true;
   for(const board of [youBoard,aresBoard])board.response={minute:state.minute,operation:state.operation,snapshot,revealTruth};
   $('#you-percent').textContent=arrived?`${guesses.count} identified`:'Guesses locked';
   $('#you-score').textContent=arrived?String(guesses.count):'—';
-  $('#you-people').textContent=arrived?`${guesses.missed} unidentified · scripted manual-search budget`:`${state.player.length} guessed areas · scored when the full scenario is revealed`;
+  $('#you-people').textContent=arrived?`${guesses.missed} outside your guesses · overlap counted once`:`${state.player.length} guessed areas · scored when the full scenario is revealed`;
   $('#you-bar').style.width=arrived?`${guesses.cov*100}%`:'0%';
   $('#ares-percent').textContent=`${snapshot.count} detected`;
   $('#ares-score').textContent=String(snapshot.count);
@@ -202,11 +201,11 @@ function finishSearch(){
   $('#game').classList.add('comparison-finished');show('#comparison-toolbar');layout();showComparison();
 }
 function showComparison(){
-  const result=exhibitResult(state.guesses.count,state.operation,state.arrivalMinutes);
+  const result=exhibitResult(state.guesses,state.operation,state.arrivalMinutes);
   $('#manual-final-people').textContent=result.manualCount;
   $('#ares-final-people').textContent=result.aresCount;
   if(!$('#final-comparison').open)$('#final-comparison').showModal();
-  announce(`Scripted exhibition comparison. You / NDRF: ${result.manualCount} people identified. ARES: ${result.aresCount} people detected. The map markers and result use the same counts. The exhibit fixes the ARES advantage.`);
+  announce(`Exhibition comparison. You / NDRF: ${result.manualCount} people inside your guesses. ARES: ${result.aresCount} people detected. Map markers and results count the same fixed people.`);
 }
 
 function layout(){
@@ -235,7 +234,7 @@ function inspect(team,site){
   board.covering=board.overviewing=false;board.center=[...data.sites[site]];board.zoom=Math.max(board.zoom,4);
   if(team==='you'){
     const count=guessScore(data,[site]).count;
-    mapNote(`Guess ${board.set.indexOf(site)+1}: ${count} stranded people are inside this circle. Blue markers show the subset identified within the scripted manual-search budget. Your total is ${state.visitor.count}, matching the final result.`);return;
+    mapNote(`Guess ${board.set.indexOf(site)+1}: ${count} people inside this circle, all counted. Overlap counts once across guesses. Your total is ${state.guesses.count}, matching the final result.`);return;
   }
   ensurePhysicalMask(data,site);
   const counts=data.reasons[site],total=counts.slice(0,5).reduce((a,b)=>a+b,0),clear=counts[0]/total;

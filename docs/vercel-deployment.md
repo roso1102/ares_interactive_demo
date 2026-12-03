@@ -20,6 +20,6 @@ Do not set the root directory to `public` or `dist`: both source and build scrip
 
 The application is entirely static. No database, server functions or credentials are required. Updates pushed to the connected branch can trigger Vercel deployments.
 
-The final comparison is explicitly labelled as a scripted exhibition result; see [the current rules and tablet layout](ipad-clusters-update.md).
+The final comparison uses actual geometric guess matches and modelled ARES detections; see [the current scoring rules](truthful-scoring-update.md) and [tablet layout](landscape-fit-update.md).
 
 Vercel references: [Vite](https://vercel.com/docs/frameworks/frontend/vite) and [build configuration](https://vercel.com/docs/builds/configure-a-build).

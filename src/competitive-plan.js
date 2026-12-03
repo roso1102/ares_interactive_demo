@@ -1,11 +1,11 @@
 // Placement refinement around the unchanged source engine. The player's valid
 // set is an explicit candidate, so the search cannot return a worse plan.
-export function competitivePlan(data, player = [], model = globalThis.ARES.model) {
+export function competitivePlan(data, player = [], model = globalThis.ARES.model, presetPlans = []) {
   const start = performance.now();
   const evaluate = set => model.covOfSet(data.sp,data.N,set,data.w,data.kq,data.W);
   const greedy = (preset = [], limit = 5) => model.greedy(data.sp,data.sites.length,data.N,data.w,data.kq,data.W,1.000001,limit,preset);
   const initial = greedy().steps.map(s=>s.site);
-  const seeds = [initial];
+  const seeds = [initial,...presetPlans];
   const playerSet = [...new Set(player)].filter(i=>Number.isInteger(i)&&i>=0&&i<data.sites.length).slice(0,5);
   if(playerSet.length) seeds.push([...playerSet,...greedy(playerSet).steps.map(s=>s.site)]);
   let bestSet = [...playerSet], bestCov = evaluate(bestSet).cov;

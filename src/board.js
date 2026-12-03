@@ -34,6 +34,7 @@ export class Board {
     this.clampCenter();
   }
   get scale() { return viewportScale(this.w||1,this.data.S,this.zoom); }
+  get areaRadius(){return this.guesses?this.data.guessRadius:this.data.radius;}
   point(x,y) { return [this.w/2+(x-this.center[0])*this.scale,this.h/2-(y-this.center[1])*this.scale]; }
   world(x,y) { return [(x-this.w/2)/this.scale+this.center[0],(this.h/2-y)/this.scale+this.center[1]]; }
   xy(e) { const r=this.canvas.getBoundingClientRect(); return [e.clientX-r.left,e.clientY-r.top]; }
@@ -55,7 +56,7 @@ export class Board {
     if(this.guesses){
       for(const site of [...this.set].reverse()){
         const [ax,ay]=this.point(...this.data.sites[site]),distance=Math.hypot(x-ax,y-ay);
-        if(distance<14||Math.abs(distance-this.data.radius*this.scale)<6)return site;
+        if(distance<14||Math.abs(distance-this.areaRadius*this.scale)<6)return site;
       }
       return -1;
     }
@@ -186,7 +187,7 @@ export class Board {
     for(const cluster of P.clusters||[]){
       const ids=[];for(let i=0;i<P.n;i++)if(P.group[i]===cluster.id&&this.detected?.[i])ids.push(i);
       if(!this.response?.revealTruth&&!ids.length)continue;
-      const [x,y]=this.point(cluster.x,cluster.y),text=this.response?.revealTruth?`${cluster.count} stranded`:`${ids.length} detected`;
+      const [x,y]=this.point(cluster.x,cluster.y),text=this.response?.revealTruth?`${ids.length} / ${cluster.count} ${this.guesses?'found':'detected'}`:`${ids.length} detected`;
       if(x<20||x>this.w-20||y<20||y>this.h-20)continue;
       ctx.save();ctx.font='bold 12px Trebuchet MS,Arial';const width=ctx.measureText(text).width+16,below=y+Math.max(18,cluster.radius*this.scale+8),top=below+24>this.h-8?Math.max(6,y-cluster.radius*this.scale-32):below;
       ctx.fillStyle='#102c3fef';ctx.strokeStyle='#d4bf9377';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-width/2,top,width,24,6);ctx.fill();ctx.stroke();ctx.fillStyle='#fff0d2';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,top+12);ctx.restore();
@@ -238,11 +239,11 @@ export class Board {
     ctx.fillStyle='rgba(5,24,29,.07)';ctx.fillRect(left,top,side,side);
     if(this.showHazard)this.disaster(now,left,top,side);
     if(this.selected>=0&&!this.interactive) {
-      const [sx,sy]=this.point(...d.sites[this.selected]),r=d.radius*s;
+      const [sx,sy]=this.point(...d.sites[this.selected]),r=this.areaRadius*s;
       ctx.save();ctx.fillStyle='rgba(5,15,24,.35)';ctx.beginPath();ctx.rect(left,top,side,side);ctx.arc(sx,sy,r,0,Math.PI*2,true);ctx.fill('evenodd');ctx.restore();
     }
     for(let i=0;i<this.set.length;i++) {
-      const site=this.set[i],p=d.sites[site],r=d.radius*s;
+      const site=this.set[i],p=d.sites[site],r=this.areaRadius*s;
       const deployment=this.response?.operation.deployments.find(v=>v.site===site);
       if(!this.guesses&&deployment&&this.response.minute<deployment.ready)continue;
       let [x,y]=this.point(...p);

@@ -1,3 +1,5 @@
+> Historical update: scoring rules below are superseded by [truthful scoring](truthful-scoring-update.md).
+
 # Guesses versus ARES coverage
 
 The visitor marks five unrestricted circles, each with the same fixed nominal radius (about 275 m). They are guesses about where people might be. The visitor map and tray show numbered dashed circles, with no aerostat sprites, winches or tethers.

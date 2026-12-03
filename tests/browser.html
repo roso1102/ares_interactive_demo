@@ -3,9 +3,11 @@ import { hydrate,score,plan,snap,mapPoint } from '../src/domain.js';
 import {competitivePlan} from '../src/competitive-plan.js';
 import {attachTerrain,addFreePlacement} from '../src/free-placement.js';
 import {detectionScore,planDetections} from '../src/detection.js';
+import {guessScore} from '../src/guessing.js';
+import {guessCeiling} from '../src/scenario-rules.js';
 import {detectionSchedule,detectionsAt} from '../src/search-simulation.js';
 import {responseOperation,responseAt,responseEvents} from '../src/response.js';
-import {exhibitResult,visitorIdentification} from '../src/exhibit-result.js';
+import {exhibitResult} from '../src/exhibit-result.js';
 window.ARES={};await import('../engine/core.js');await import('../engine/model.js');
 try {
   const raw=await(await fetch('../data/wayanad.json')).json(),data=hydrate(raw);
@@ -27,10 +29,10 @@ try {
   checks.noEarlyResponseDetections=responseAt(operation,0,60).count===0;
   checks.noFutureEvents=responseEvents(operation,5,60).every(e=>e.minute<=5);
   checks.arrivalCountsAgree=[30,60,120].every(minute=>responseAt(operation,minute,minute).count===actualDetections.count);
-  const allGuessed={count:420,found:new Uint8Array(420).fill(1)},visitor=visitorIdentification(allGuessed,actualDetections.count),final=exhibitResult(420,operation,60);
-  checks.strandedGroups=data.people.clusters.length===8&&data.people.clusters[0].count===150&&data.people.clusters.at(-1).count===4;
+  const visitor=guessScore(data,[free]),final=exhibitResult(visitor,operation,60);
+  checks.strandedGroups=data.people.clusters.length===8&&data.people.clusters[0].count===110&&data.people.clusters.at(-1).count===15;
   checks.mapMatchesFinal=visitor.count===final.manualCount&&visitor.found.reduce((a,b)=>a+b,0)===final.manualCount;
-  checks.guaranteedExhibitAdvantage=final.aresCount>=4*final.manualCount&&final.aresCount>final.manualCount;
+  checks.guaranteedExhibitAdvantage=final.aresCount>guessCeiling(data.people)&&final.aresCount>final.manualCount;
   checks.noFinalTiming=!Object.hasOwn(final,'seconds')&&!Object.hasOwn(final,'manualHours')&&!Object.hasOwn(final,'leadMinutes');
   const report={passed:Object.values(checks).every(Boolean),checks,fixedCov:fixed.cov,nodeFixedCov:raw.reference.fixedCov,greedySites:actual,nodeGreedySites:expected,greedyCov:ai.cov,refinedCov:refined.cov,plannedMs:refined.ms,modelledDetected:actualDetections.count,modelledMissed:actualDetections.missed};
   document.querySelector('#report').textContent=JSON.stringify(report,null,2);document.title=report.passed?'PASS — ARES browser checks':'FAIL — ARES browser checks';

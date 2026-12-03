@@ -1,3 +1,5 @@
+> Historical update: scoring rules below are superseded by [truthful scoring](truthful-scoring-update.md).
+
 # Simple scripted exhibition ending
 
 Historical version: final timing and raw-match map markers were superseded by [the iPad and stranded-cluster update](ipad-clusters-update.md).

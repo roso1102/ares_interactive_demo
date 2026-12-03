@@ -1,3 +1,5 @@
+> Historical update: scoring rules below are superseded by [truthful scoring](truthful-scoring-update.md).
+
 # Counts-only results, wider terrain and iPad layout
 
 The final pop-up shows only people counts for You / NDRF and ARES. Timing, real seconds and seconds-to-hours conversion have been removed from the final comparison and its result model. The 45-second placement round and illustrative pre-arrival scouting clock remain part of gameplay.

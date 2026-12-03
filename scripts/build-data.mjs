@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import {buildResponseMap} from './response-map.mjs';
 import {strandedPeople} from './stranded-people.mjs';
+import {SEARCH_RULES,guessCeiling} from '../src/scenario-rules.js';
+import {responseOperation,responseAt} from '../src/response.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const { loadARES, useLocalData } = require('../engine/load.cjs');
@@ -52,7 +54,7 @@ for(let j=0;j<T.G;j++){
 if(flow.length&&Math.hypot(flow[0][0]-M.incident[0],flow[0][1]-M.incident[1])>Math.hypot(flow.at(-1)[0]-M.incident[0],flow.at(-1)[1]-M.incident[1]))flow.reverse();
 const data = {
   version: 1, sourceCommit: '4a60647a2f98cc1ae6d41cf34b518d5b6f7f4fed',
-  S: T.S, CB: B.CB, N: B.N, cs: B.cs, radius, h: p.h, W,
+  S: T.S, CB: B.CB, N: B.N, cs: B.cs, radius,guessRadius:SEARCH_RULES.guessRadius, h: p.h, W,
   populationAssumption: sc.people, populationScale: B.scale,
   orientation: '+x east, +y north; image top = +S/2; no JPG flip',
   terrainG:T.G,parameters:p,cz:arr(B.cz),ccls:arr(B.ccls),hazard:{G:T.G,cells:hazardCells,flow,origin:M.incident},
@@ -64,6 +66,9 @@ const data = {
   labels: M.labels.filter(l => l.x >= -T.S/2 && l.x <= T.S/2 && l.y >= -T.S/2 && l.y <= T.S/2),
   reference: { steps: greedy.steps, cov: greedy.cov, fixed: [0, 5, 10, 15, 20], fixedCov: Mo.covOfSet(sp, B.N, [0, 5, 10, 15, 20], w, kq, W).cov,peopleSteps:peopleReference.steps,peopleFound:peopleReference.cnt.filter(v=>v>0).length },
 };
+const ceiling=guessCeiling(data.people,data.guessRadius),baseline=responseAt(responseOperation({...data,peopleSp:peopleSp.map(c=>({c}))},peopleReference.steps.map(s=>s.site)),SEARCH_RULES.earliestArrival,SEARCH_RULES.earliestArrival).count;
+if(baseline<=ceiling)throw new Error(`Scenario invalid: ARES ${baseline} must exceed every possible five-guess score (${ceiling}).`);
+data.challenge={guessLimit:SEARCH_RULES.guessLimit,maxGuessPeople:ceiling,aresBaselinePeople:baseline,verifiedByMinutes:SEARCH_RULES.earliestArrival};
 const out = path.join(root, 'public/data'); fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(path.join(out, 'wayanad.json'), JSON.stringify(data));
 const terrain=Buffer.concat([Buffer.from(T.elev.buffer,T.elev.byteOffset,T.elev.byteLength),Buffer.from(T.bldg.buffer,T.bldg.byteOffset,T.bldg.byteLength),Buffer.from(T.cls.buffer,T.cls.byteOffset,T.cls.byteLength)]);
