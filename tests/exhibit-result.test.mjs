@@ -20,9 +20,9 @@ test('final result never caps or modifies any visitor score, even outside the de
 });
 
 test('geometric bound covers all circle positions and verifies actual group membership',()=>{
-  assert.equal(raw.guessRadius,125);assert.equal(guessCeiling(raw.people),350);
+  assert.equal(raw.guessRadius,150);assert.equal(guessCeiling(raw.people),350);
   assert.equal(raw.challenge.maxGuessPeople,350);assert.equal(raw.challenge.aresBaselinePeople,378);
-  const touching=structuredClone(raw.people);touching.clusters[1].x=touching.clusters[0].x;touching.clusters[1].y=touching.clusters[0].y;
+  const touching={n:2,x:[0,300],y:[0,0],group:[0,1],clusters:[{id:0,x:0,y:0,radius:0,count:1},{id:1,x:300,y:0,radius:0,count:1}]};
   assert.throws(()=>guessCeiling(touching),/multiple groups/);
   const outside=structuredClone(raw.people);outside.x[0]+=10000;
   assert.throws(()=>guessCeiling(outside),/outside/);
@@ -41,6 +41,17 @@ test('perfect informed guesses receive all 350 people and genuinely lose to veri
     assert.deepEqual(result,{manualCount:350,aresCount:378});
     assert.equal(result.manualCount,guesses.count);assert.ok(result.aresCount>result.manualCount);
   }
+  assert.equal(JSON.stringify(data.people),before);
+});
+
+test('larger player radius improves a near miss without moving people or changing ARES detections',()=>{
+  const data=hydrate(JSON.parse(text)),before=JSON.stringify(data.people),group=data.people.clusters[0],site=data.sites.length;
+  data.sites.push([group.x+150,group.y]);
+  const smaller=guessScore({...data,guessRadius:125},[site]),larger=guessScore(data,[site]);
+  assert.equal(smaller.count,2);assert.equal(larger.count,50);
+  assert.equal(larger.found.reduce((n,v)=>n+v,0),50);
+  const result=exhibitResult(larger,responseOperation(data,data.reference.peopleSteps.map(s=>s.site)),30);
+  assert.deepEqual(result,{manualCount:50,aresCount:378});
   assert.equal(JSON.stringify(data.people),before);
 });
 

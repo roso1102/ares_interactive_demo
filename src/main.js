@@ -74,7 +74,7 @@ function tour(step){
   const stages=[
     ['1 OF 3 · THE DISASTER','A landslide cut through this valley.','Follow the orange scar through Mundakkai and Chooralmala. An alert goes out. NDRF is mobilising; people’s locations are still unknown.','See local readiness'],
     ['2 OF 3 · ALREADY NEARBY','ARES is already here.','Units are cached locally at a panchayat, police station and hospital. Nearby responders can activate ARES while specialist teams are travelling. The hub locations shown are illustrative.','Make your guesses'],
-    ['3 OF 3 · YOUR MISSION','Where would you search?','Mark five 125 m guess areas. Every person inside counts once. ARES uses wider aerial scans of about 275 m and known scenario inputs. People stay hidden until the reveal.','Start 45-second round']
+    ['3 OF 3 · YOUR MISSION','Where would you search?','Mark five 150 m guess areas. Every person inside counts once. ARES uses wider aerial scans of about 275 m and known scenario inputs. People stay hidden until the reveal.','Start 45-second round']
   ],copy=stages[step];
   $('#tour-step').textContent=copy[0];$('#tour-title').textContent=copy[1];$('#tour-copy').textContent=copy[2];$('#tour-next').textContent=copy[3];
   show('#hub-key',step===1);show('#arrival-setting',step===2);
